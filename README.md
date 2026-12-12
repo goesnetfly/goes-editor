@@ -13,11 +13,11 @@ Site estático. Abra `index.html`; não precisa de instalação.
 | `assets/icons/favicon.png` | provisório, pode trocar |
 | `assets/images/tabela-precos.png` | incluída (valores das edições de vídeo) |
 | `assets/audio/aura.mp3` | incluído |
-| `assets/images/logo.png`, `perfil.png` | não recebidos e não usados; o logo é em texto |
+| `assets/images/logo.png`, `perfil.png` | não recebidos e não usados; o logo é em SVG e texto |
 
 Nomes em minúsculas, exatamente como acima.
 
-Para usar um logo: troque o texto `GOES EDITOR` do `<a class="logo">` por `<img src="assets/images/logo.png" alt="Goes Editor" width="140">`.
+O logo é um SVG (`class="mark"`) com o nome em texto, direto no `index.html`.
 
 ## Preços e textos
 Edite o `index.html`. Os preços ficam abaixo do comentário `PREÇOS`.
