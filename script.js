@@ -56,3 +56,33 @@ audio.addEventListener('playing', () => estado(true));
 audio.addEventListener('pause', () => estado(false));
 audio.addEventListener('error', falha);
 $('#vol').addEventListener('input', e => audio.volume = e.target.value);
+
+// Início automático: tenta ao abrir; se o navegador bloquear, começa no primeiro toque
+const mudo = $('#mudo');
+const gestos = ['click', 'touchend', 'keydown'];
+const iniciar = e => {
+  if (e && e.target.closest && e.target.closest('.player')) return;
+  audio.volume = $('#vol').value;
+  audio.play().catch(() => { if (!audio.error) msg.textContent = 'Toque na tela para ativar o som'; });
+};
+gestos.forEach(g => document.addEventListener(g, iniciar));
+audio.addEventListener('playing', () => {
+  msg.textContent = '';
+  gestos.forEach(g => document.removeEventListener(g, iniciar));
+});
+iniciar();
+
+mudo.addEventListener('click', () => {
+  audio.muted = !audio.paused && !audio.muted;
+  if (audio.paused) play.click();
+  mudo.textContent = audio.muted ? '🔇' : '🔊';
+  mudo.setAttribute('aria-pressed', audio.muted);
+  mudo.setAttribute('aria-label', audio.muted ? 'Ativar som' : 'Silenciar música');
+});
+
+// Pausa ao sair da página (ex.: abrir o WhatsApp) e retoma ao voltar
+let retomar = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { retomar = !audio.paused; audio.pause(); }
+  else if (retomar) audio.play().catch(() => {});
+});

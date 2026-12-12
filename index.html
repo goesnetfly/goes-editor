@@ -96,8 +96,8 @@
 <footer><strong class="logo"><span class="word">GOES <em>EDITOR</em></span></strong><p>Qualidades, CCs e edição de vídeo.</p>
 <div class="social"><!-- links sociais futuros --></div>
 <p>© <span id="ano"></span> Goes Editor. Todos os direitos reservados.</p></footer>
-<div class="player"><button id="play" aria-pressed="false" aria-label="Tocar música">▶</button><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><input id="vol" type="range" min="0" max="1" step="0.05" value="0.6" aria-label="Volume"><small id="msg" role="status"></small></div>
-<audio id="audio" src="assets/audio/aura.mp3" preload="none" loop></audio>
+<div class="player"><button id="play" aria-pressed="false" aria-label="Tocar música">▶</button><button id="mudo" aria-pressed="false" aria-label="Silenciar música">🔊</button><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><input id="vol" type="range" min="0" max="1" step="0.05" value="0.6" aria-label="Volume"><small id="msg" role="status"></small></div>
+<audio id="audio" src="assets/audio/aura.mp3" preload="auto" autoplay loop playsinline></audio>
 <dialog id="zoom"><button aria-label="Fechar">✕</button><img alt=""></dialog>
 <script src="script.js"></script>
 </body>
