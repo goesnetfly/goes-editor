@@ -38,51 +38,115 @@ const semTabela = () => tabela.parentElement.hidden = true;
 tabela.addEventListener('error', semTabela);
 if (tabela.complete && !tabela.naturalWidth) semTabela();
 
-const audio = $('#audio'), play = $('#play'), msg = $('#msg');
-const estado = on => {
-  $('.player').classList.toggle('on', on);
+// ---------- Música ----------
+const audio = $('#audio'), play = $('#play'), mudo = $('#mudo'), vol = $('#vol'), msg = $('#msg'), player = $('.player');
+let tempo, pausadoPeloVisitante = false, retomar = false;
+const aviso = t => { clearTimeout(tempo); msg.textContent = t; if (t) tempo = setTimeout(() => msg.textContent = '', 3500); };
+const pintar = () => {
+  const on = !audio.paused;
+  player.classList.toggle('on', on);
   play.textContent = on ? '❚❚' : '▶';
-  play.setAttribute('aria-pressed', on);
   play.setAttribute('aria-label', on ? 'Pausar música' : 'Tocar música');
+  play.setAttribute('aria-pressed', on);
+  mudo.textContent = audio.muted ? '🔇' : '🔊';
+  mudo.setAttribute('aria-label', audio.muted ? 'Ativar som' : 'Silenciar música');
+  mudo.setAttribute('aria-pressed', audio.muted);
 };
-const falha = () => { estado(false); msg.textContent = 'Música indisponível'; setTimeout(() => msg.textContent = '', 3000); };
-play.addEventListener('click', () => {
-  if (!audio.paused) return audio.pause();
+const tocar = () => {
   if (audio.error) audio.load();
-  audio.volume = $('#vol').value;
-  audio.play().catch(falha);
+  audio.volume = vol.value;
+  const p = audio.play();
+  if (p) p.catch(e => {
+    if (e.name === 'NotAllowedError') aviso('Toque na tela para ativar o som');
+    else if (e.name !== 'AbortError') aviso('Música indisponível');
+    pintar();
+  });
+};
+play.addEventListener('click', () => {
+  pausadoPeloVisitante = !audio.paused;
+  audio.paused ? tocar() : audio.pause();
 });
-audio.addEventListener('playing', () => estado(true));
-audio.addEventListener('pause', () => estado(false));
-audio.addEventListener('error', falha);
-$('#vol').addEventListener('input', e => audio.volume = e.target.value);
+mudo.addEventListener('click', () => {
+  if (audio.paused) { audio.muted = false; pausadoPeloVisitante = false; tocar(); }
+  else audio.muted = !audio.muted;
+  pintar();
+});
+vol.addEventListener('input', () => { audio.volume = vol.value; audio.muted = false; });
+['play', 'pause', 'volumechange'].forEach(n => audio.addEventListener(n, pintar));
+audio.addEventListener('waiting', () => player.classList.add('carregando'));
+['playing', 'pause', 'canplay', 'error'].forEach(n => audio.addEventListener(n, () => player.classList.remove('carregando')));
+audio.addEventListener('error', () => aviso('Música indisponível'));
 
-// Início automático: tenta ao abrir; se o navegador bloquear, começa no primeiro toque
-const mudo = $('#mudo');
+// Início automático; se o navegador bloquear, começa no primeiro toque
 const gestos = ['click', 'touchend', 'keydown'];
 const iniciar = e => {
-  if (e && e.target.closest && e.target.closest('.player')) return;
-  audio.volume = $('#vol').value;
-  audio.play().catch(() => { if (!audio.error) msg.textContent = 'Toque na tela para ativar o som'; });
+  if (pausadoPeloVisitante || !audio.paused || (e && player.contains(e.target))) return;
+  tocar();
 };
 gestos.forEach(g => document.addEventListener(g, iniciar));
-audio.addEventListener('playing', () => {
-  msg.textContent = '';
-  gestos.forEach(g => document.removeEventListener(g, iniciar));
-});
+audio.addEventListener('playing', () => { aviso(''); gestos.forEach(g => document.removeEventListener(g, iniciar)); }, { once: true });
 iniciar();
-
-mudo.addEventListener('click', () => {
-  audio.muted = !audio.paused && !audio.muted;
-  if (audio.paused) play.click();
-  mudo.textContent = audio.muted ? '🔇' : '🔊';
-  mudo.setAttribute('aria-pressed', audio.muted);
-  mudo.setAttribute('aria-label', audio.muted ? 'Ativar som' : 'Silenciar música');
-});
-
-// Pausa ao sair da página (ex.: abrir o WhatsApp) e retoma ao voltar
-let retomar = false;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { retomar = !audio.paused; audio.pause(); }
-  else if (retomar) audio.play().catch(() => {});
+  else if (retomar) tocar();
+});
+
+// ---------- Animações que repetem ao rolar ----------
+if ('IntersectionObserver' in window) {
+  const itens = $$('h2, .grid > *, .cmp, .item, .atalhos a');
+  const ver = new IntersectionObserver(es => es.forEach(e => {
+    if (e.intersectionRatio >= .12) e.target.classList.add('in');
+    else if (!e.isIntersecting) e.target.classList.remove('in');
+  }), { threshold: [0, .12] });
+  itens.forEach(el => {
+    const i = [...el.parentElement.children].indexOf(el) % 3;
+    el.classList.add('rv');
+    el.style.setProperty('--d', i * .1 + 's');
+    el.style.setProperty('--x', i % 2 ? '28px' : '-28px');
+    ver.observe(el);
+  });
+  new IntersectionObserver(([e]) => e.target.classList.toggle('fora', !e.isIntersecting)).observe($('.hero'));
+}
+
+// Barra de progresso e destaque do menu
+const links = [...$$('header nav a')];
+const rolagem = () => {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  $('#progresso').style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
+  links.forEach(a => {
+    const r = $(a.getAttribute('href')).getBoundingClientRect();
+    a.classList.toggle('ativo', r.top <= innerHeight / 2 && r.bottom > innerHeight / 2);
+  });
+};
+addEventListener('scroll', rolagem, { passive: true });
+rolagem();
+addEventListener('scroll', () => $('#topo-btn').classList.toggle('ver', scrollY > 600), { passive: true });
+
+// ---------- Montador de pedido ----------
+const PRECOS = { 20: { clean: 5, basica: 3.5, avancado: 8 }, 30: { clean: 6.5, basica: 4, avancado: 12 }, 60: { clean: 11, basica: 7.5, avancado: 19.9 } };
+const NOMES = { 20: '20 segundos', 30: '30 segundos', 60: '1 minuto', clean: 'Clean', basica: 'Básica', avancado: 'Avançado' };
+const reais = n => 'R$ ' + n.toFixed(2).replace('.', ',');
+let animado;
+const atualizar = () => {
+  const dur = $('input[name=dur]:checked').value, est = $('input[name=est]:checked').value, v = PRECOS[dur][est];
+  const el = $('#valor'), de = parseFloat(el.dataset.v ?? v), t0 = performance.now();
+  cancelAnimationFrame(animado);
+  const passo = t => { const k = Math.min(1, (t - t0) / 400); el.textContent = reais(de + (v - de) * k); if (k < 1) animado = requestAnimationFrame(passo); };
+  passo(t0); el.dataset.v = v;
+  el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+  $('#resumo').textContent = `Edição de ${NOMES[dur]} · ${NOMES[est]}`;
+  const txt = `Oi, quero fazer um pedido de edição de vídeo de ${NOMES[dur]} no estilo ${NOMES[est]} (${reais(v)}). Gostaria de confirmar os detalhes!`;
+  $('#pedido').href = 'https://wa.me/5575981606013?text=' + encodeURIComponent(txt);
+};
+$$('.montador input').forEach(i => i.addEventListener('change', () => { navigator.vibrate?.(8); atualizar(); }));
+atualizar();
+
+// ---------- Efeito de toque nos botões ----------
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('.btn, .op span, .atalhos a, header nav a');
+  if (!b || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = b.getBoundingClientRect(), o = document.createElement('i'), t = Math.max(r.width, r.height) * 2.2;
+  o.className = 'rpl'; o.style.cssText = `left:${e.clientX - r.left}px;top:${e.clientY - r.top}px;width:${t}px;height:${t}px`;
+  if (getComputedStyle(b).position === 'static') b.style.position = 'relative';
+  b.style.overflow = 'hidden'; b.append(o); setTimeout(() => o.remove(), 650);
 });
