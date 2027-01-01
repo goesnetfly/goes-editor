@@ -10,19 +10,42 @@ if ('IntersectionObserver' in window) {
 }
 
 $$('.cmp').forEach(c => {
-  let pos = 50;
+  let pos = 50, demo = false;
+  const dica = Object.assign(document.createElement('span'), { className: 'dica', textContent: '← Arraste →' });
+  c.append(dica);
   const set = v => {
     pos = Math.min(100, Math.max(0, v));
     c.style.setProperty('--p', pos + '%');
     c.setAttribute('aria-valuenow', Math.round(pos));
   };
   const move = e => { const r = c.getBoundingClientRect(); set((e.clientX - r.left) / r.width * 100); };
-  c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); move(e); });
-  c.addEventListener('pointermove', e => { if (c.hasPointerCapture(e.pointerId)) move(e); });
+  const usou = () => { demo = false; c.classList.add('usou'); };
+  c.addEventListener('pointerdown', e => {
+    usou(); c.classList.add('arrasta', 'suave'); c.setPointerCapture(e.pointerId); move(e);
+    setTimeout(() => c.classList.remove('suave'), 320);
+  });
+  c.addEventListener('pointermove', e => { if (c.hasPointerCapture(e.pointerId)) { c.classList.remove('suave'); move(e); } });
+  ['pointerup', 'pointercancel'].forEach(n => c.addEventListener(n, () => c.classList.remove('arrasta')));
   c.addEventListener('keydown', e => {
     const d = { ArrowLeft: -5, ArrowRight: 5 }[e.key];
-    if (d) { e.preventDefault(); set(pos + d); }
+    if (d) { e.preventDefault(); usou(); set(pos + d); }
   });
+  // demonstração: ao aparecer, o divisor passeia pela imagem uma vez
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+    const o = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      o.disconnect(); demo = true;
+      const t0 = performance.now(), ease = k => k * k * (3 - 2 * k);
+      const passo = t => {
+        if (!demo) return;
+        const k = Math.min(1, (t - t0) / 2600);
+        set(50 + 38 * Math.sin(ease(k) * Math.PI * 2));
+        if (k < 1) requestAnimationFrame(passo); else demo = false;
+      };
+      setTimeout(() => requestAnimationFrame(passo), 500);
+    }, { threshold: .6 });
+    o.observe(c);
+  }
 });
 
 const zoom = $('#zoom');

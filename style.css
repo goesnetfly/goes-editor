@@ -166,3 +166,16 @@ fieldset{border:0}legend{font-weight:800;margin-bottom:8px}
 .card:hover{transform:translateY(-3px);border-color:var(--ciano)}
 .rpl{position:absolute;border-radius:50%;background:#fff6;translate:-50% -50%;scale:0;animation:ond .6s ease-out forwards;pointer-events:none}
 @keyframes ond{to{scale:1;opacity:0}}
+
+/* v8: comparador */
+@property --p{syntax:"<percentage>";inherits:true;initial-value:50%}
+.cmp.suave{transition:--p .3s ease}
+.cmp img{transition:filter .4s}
+.cmp .antes{filter:saturate(.8) brightness(.96)}
+.cmp i{transition:box-shadow .3s,width .3s}
+.cmp.arrasta i{box-shadow:0 0 26px 4px var(--ciano)}
+.cmp.arrasta i::after{scale:1.15}
+.cmp i::after{transition:scale .2s;animation:pulsa 2s infinite}
+.cmp b{backdrop-filter:blur(4px);transition:opacity .3s}
+.cmp .dica{position:absolute;left:50%;top:14px;translate:-50%;padding:5px 14px;border-radius:99px;background:#000b;border:1px solid var(--ciano);font-size:.8rem;font-weight:700;white-space:nowrap;transition:opacity .4s;pointer-events:none}
+.cmp.usou .dica{opacity:0}
